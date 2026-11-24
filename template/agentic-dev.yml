@@ -6,7 +6,7 @@ project:
   #multicast: true            # add a multicast route in dev containers
   #base-image: ubuntu:24.04   # base image for the agent and dev images
   #llvm: 22                   # install this LLVM version from apt.llvm.org
-  #rust: 1.97.1               # install this Rust version
+  #rust: 1.97.1               # install this Rust version in the dev image
   #ccache: 100G               # install ccache with this max cache size
   #perf: true                 # install perf in dev containers; Ubuntu hosts
                               #   need kernel.perf_event_paranoid <= 2
@@ -26,6 +26,7 @@ project:
 #localhost:                  # the machine the agent itself runs on
 #  packages:                 # extra apt packages for the agent image
 #    - gdb
+#  rust: 1.97.1              # install this Rust version in the agent image
 #  pip-packages:             # extra pip packages for the agent image
 #    - pyyaml>=6
 #  mounts:                   # host paths for the agent, read-only unless :rw

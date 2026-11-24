@@ -88,6 +88,10 @@ def main():
     pip_packages = cfg.get("localhost", {}).get("pip-packages", [])
     if len(pip_packages) > 0:
         packages.append("python3-pip")
+    rust = str(cfg.get("localhost", {}).get("rust", ""))
+    if rust:
+        # rustc links with cc.
+        packages.append("gcc")
 
     rp_project = cfg["project"].get("review-prompts", "")
     if rp_project == "kernel":
@@ -151,7 +155,13 @@ def main():
     run_yml = agent_dir / f"run-{cfg['project']['name']}.yml"
     run_yml.write_text(
         yaml.safe_dump(
-            {"services": {"agent": agent_service, "tunnel": tunnel_service}},
+            {
+                "services": {
+                    "common": {"build": {"args": {"RUST_VERSION": rust}}},
+                    "agent": agent_service,
+                    "tunnel": tunnel_service,
+                }
+            },
             sort_keys=False,
         )
     )

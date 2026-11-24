@@ -66,6 +66,12 @@ def main():
         "-P 'pyyaml>=6'. Repeatable.",
     )
     parser.add_argument(
+        "--rust",
+        metavar="VERSION",
+        help="install this Rust version into the agent container and let the "
+        "agent reach crates.io: --rust 1.97.1",
+    )
+    parser.add_argument(
         "-A",
         "--allow",
         action="append",
@@ -144,6 +150,8 @@ def main():
             )
         if args.pip_package:
             cfg.setdefault("localhost", {})["pip-packages"] = args.pip_package
+        if args.rust:
+            cfg.setdefault("localhost", {})["rust"] = args.rust
         if args.mount:
             mounts = cfg.setdefault("localhost", {}).setdefault("mounts", [])
             for mount in args.mount:

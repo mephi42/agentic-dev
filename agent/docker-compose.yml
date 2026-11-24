@@ -1,6 +1,9 @@
 services:
   common:
-    build: ./common
+    build:
+      context: ./common
+      additional_contexts:
+        dev-install: $PROJECT_DIR/dev/install
   agent:
     build:
       additional_contexts:

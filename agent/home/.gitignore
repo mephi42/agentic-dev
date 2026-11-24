@@ -1,5 +1,6 @@
 /.bash_history
 /.cache/
+/.cargo/
 /.claude.json
 /.claude/
 /.config/

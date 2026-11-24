@@ -265,7 +265,7 @@ def main():
     ]
     if project.get("llvm"):
         allow.append(r"^apt\.llvm\.org$")
-    if project.get("rust"):
+    if project.get("rust") or cfg.get("localhost", {}).get("rust"):
         allow.extend(
             [
                 r"^index\.crates\.io$",
