@@ -19,6 +19,6 @@
 - Justify a change by naming what needs it, not what the old code lacked.
 - State the fact a reviewer needs to verify the change; skip obvious symptoms.
 - Back facts about external formats and APIs with a link to the spec.
-- Pin links to a fixed revision and anchor them to the relevant line.
+- Pin links to a tag (commit ID if none fits) and anchor them to the line.
 - When removing code that states a rationale, say why it no longer holds.
 - Don't enumerate what's in the diff; name the category instead.
