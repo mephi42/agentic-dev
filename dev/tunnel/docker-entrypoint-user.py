@@ -3,7 +3,6 @@
 
 import shlex
 import sys
-from os import environ
 from pathlib import Path
 from subprocess import Popen
 from threading import Event
@@ -55,8 +54,7 @@ def main():
             tunnel_args.extend(["-A", host, command])
         else:
             tunnel_args.extend(["-N", host])
-        # Restart ssh even when its first run fails: https://sources.debian.org/src/autossh/1.4g-1/autossh.c/#L999-L1011
-        popen_verbose(tunnel_args, env={**environ, "AUTOSSH_GATETIME": "0"})
+        popen_verbose(tunnel_args)
     Event().wait()
 
 
