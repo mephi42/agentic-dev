@@ -43,6 +43,9 @@ def superproject(project_dir: Path, out: Path) -> list[str | dict]:
     shutil.rmtree(out, ignore_errors=True)
     check_call_verbose(["git", "init", "--quiet", out])
     (out / ".git" / "modules").mkdir()
+    # git add hashes bare repos, such as repo-tool's .repo/project-objects, as files.
+    (out / ".git" / "info").mkdir(exist_ok=True)
+    (out / ".git" / "info" / "exclude").write_text("*.git/\n")
     modules = (project_dir / ".git" / "modules").resolve()
     # Prevent docker from creating it as root.
     modules.mkdir(exist_ok=True)
