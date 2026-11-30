@@ -81,6 +81,13 @@ def main():
         r"proxy, a tinyproxy filter line: -A '^pkg\.go\.dev$'. Repeatable.",
     )
     parser.add_argument(
+        "-U",
+        "--upstream",
+        metavar="HOST:PORT",
+        help="send the agent's egress through the SOCKS5 proxy at HOST:PORT: "
+        "-U proxy:1080",
+    )
+    parser.add_argument(
         "-m",
         "--mount",
         action="append",
@@ -158,6 +165,8 @@ def main():
                 path, sep, rest = mount.partition(":")
                 # Resolve relative to cwd, agent/run would use project directory.
                 mounts.append(f"{Path(path).expanduser().resolve()}{sep}{rest}")
+        if args.upstream:
+            cfg.setdefault("localhost", {})["upstream"] = args.upstream
         if args.tmp:
             cfg.setdefault("localhost", {})["tmp"] = args.tmp
         if args.device:

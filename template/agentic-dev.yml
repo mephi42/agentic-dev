@@ -35,6 +35,7 @@ project:
 #  tmp: 4g                   # agent /tmp: a tmpfs this big, exec allowed
 #  devices:                  # host devices; the agent joins their groups
 #    - /dev/ttyACM0
+#  upstream: proxy:1080      # SOCKS5 proxy for agent egress
 hosts:
   <host ssh alias>:           # you must configure host ssh to understand this
     containers:
