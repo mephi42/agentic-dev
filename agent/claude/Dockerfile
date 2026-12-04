@@ -1,7 +1,7 @@
 FROM scratch AS claude
 ADD --chmod=755 \
-    --checksum=sha256:bfb3703ad5380242328459bc62ada4bde8ae7ba57c6e1eeadb9c00e08874c478 \
-    https://downloads.claude.ai/claude-code-releases/2.1.322/linux-x64/claude \
+    --checksum=sha256:e102f5752019657477a0f39f9c8eed2bab7bf99e6adbbe4be10f939a8990e282 \
+    https://downloads.claude.ai/claude-code-releases/2.1.337/linux-x64/claude \
     /claude
 
 FROM base
