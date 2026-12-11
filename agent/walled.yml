@@ -1,0 +1,26 @@
+services:
+  agent:
+    environment:
+      http_proxy: http://egress:8888
+      https_proxy: http://egress:8888
+    hostname: agent
+    dns: ["0.0.0.0"]
+    networks: [walled]
+    depends_on: [egress]
+  egress:
+    build:
+      context: ./egress
+      additional_contexts:
+        dev-egress: $PROJECT_DIR/dev/egress
+    hostname: egress
+    networks:
+      walled:
+        driver_opts:
+          com.docker.network.endpoint.ifname: walled0
+      outside: {}
+networks:
+  walled:
+    internal: true
+    # Leaves the bridge without an address the host could serve on: https://github.com/docker/docs/blob/f8d4abc333036d7d71928bab49a417876d348966/content/manuals/engine/network/port-publishing.md?plain=1#L186-L192
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated

@@ -7,23 +7,16 @@ services:
         REVIEW_PROMPTS_PROJECT: $REVIEW_PROMPTS_PROJECT
     # No network, not even the egress proxy: only loopback, shared with llm.
     network_mode: service:llm
-    networks: !reset []
-    dns: !reset []
-    hostname: !reset null
     environment:
       # Qwen runs through Claude Code via llama-server's Anthropic-compatible endpoint.
       ANTHROPIC_BASE_URL: http://127.0.0.1:8080
       ANTHROPIC_AUTH_TOKEN: local
       API_TIMEOUT_MS: "3000000"
-      http_proxy: ""
-      https_proxy: ""
     volumes:
       - $PROJECT_DIR/AGENTS.md:/home/user/AGENTS.md
-    depends_on: !override
+    depends_on:
       llm:
         condition: service_healthy
-      tunnel:
-        condition: service_started
   llm:
     image: ghcr.io/ggml-org/llama.cpp:server-rocm
     # llm has no network: download the model into ~/.cache/llama.cpp beforehand.
@@ -40,7 +33,8 @@ services:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health"]
       interval: 2s
       retries: 300
+    # agent inherits it: https://github.com/moby/moby/blob/v28.5.2/daemon/container_operations.go#L477
+    hostname: agent
     network_mode: none
     volumes:
       - $HOME/.cache/llama.cpp:/models
-  egress: !reset null

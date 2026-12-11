@@ -53,8 +53,9 @@ Talk to the local dev container directly with `dev/ssh [command...]`.
 `project.agent` names a directory with an `agent.yml` compose fragment and
 whatever it needs, looked up in `~/.local/share/agentic-dev/agent/<name>`
 first, then in agentic-dev's own [`agent/`](agent). Its mandatory top-level
-`x-command` is what the first tmux window runs. To add one, copy the setup of
-an existing agent.
+`x-command` is what the first tmux window runs. An agent service with a
+`network_mode` of its own stays off the walled network and the egress proxy.
+To add one, copy the setup of an existing agent.
 
 ## One-off sandboxes
 

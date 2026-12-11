@@ -93,7 +93,10 @@ def main():
 
     agent = args.agent or cfg["project"].get("agent", "claude")
     agent_path = find_agent(agent_dir, agent)
-    command = yaml.safe_load((agent_path / "agent.yml").read_text())["x-command"]
+    agent_cfg = yaml.safe_load((agent_path / "agent.yml").read_text())
+    command = agent_cfg["x-command"]
+    # A network_mode rejects walled.yml's hostname and dns: https://github.com/moby/moby/blob/v28.5.2/runconfig/hostconfig.go#L19-L29
+    walled = "network_mode" not in agent_cfg["services"]["agent"]
     packages = list(cfg.get("localhost", {}).get("packages", []))
     pip_packages = cfg.get("localhost", {}).get("pip-packages", [])
     if len(pip_packages) > 0:
@@ -169,7 +172,7 @@ def main():
     }
     named_volumes = {}
     upstream = args.upstream or cfg.get("localhost", {}).get("upstream")
-    if upstream is not None:
+    if walled and upstream is not None:
         # Connect from the host network, where the proxy may be on loopback.
         socket = "/upstream/socks5.sock"
         services["upstream"] = {
@@ -203,6 +206,7 @@ def main():
         "COMPOSE_FILE": ":".join(
             [
                 "docker-compose.yml",
+                *(["walled.yml"] if walled else []),
                 str(agent_path / "agent.yml"),
                 "init.yml",
                 run_yml.name,
