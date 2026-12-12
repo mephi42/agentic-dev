@@ -11,8 +11,6 @@ from typing import List
 
 import yaml
 
-BASEDIR = Path(dirname(sys.argv[0]))
-
 
 def check_call_verbose(argv, **kwargs):
     print("+", argv, file=sys.stderr)
@@ -88,11 +86,8 @@ class Container:
     packages: List[str]
     pip_packages: List[str]
     post_install: List[str]
-
-    @property
-    def overlay(self):
-        """A per-container overlay, rsynced on top of the shared dev tree"""
-        return BASEDIR / "dev-overlay" / self.name
+    # A per-container overlay, rsynced on top of the shared dev tree.
+    overlay: Path
 
     @property
     def ssh(self):
@@ -128,7 +123,7 @@ def rel_files(root: Path):
     return {path.relative_to(root) for path in root.rglob("*") if not path.is_dir()}
 
 
-def init_container(container, repos):
+def init_container(project_dir: Path, container, repos):
     """Prepare one container's host directory and (re)start the container."""
     # Clone the source repos on the host, unless they are already there. A dev
     # container mounts <path>/src as ~/src, which is what sync-git pushes into;
@@ -157,7 +152,7 @@ def init_container(container, repos):
             "rsync",
             "-avz",
             "--mkpath",
-            f"{BASEDIR / 'dev'}/",
+            f"{project_dir / 'dev'}/",
             f"{container.overlay}/",
             f"{container.host}:{dev}/",
         ],
@@ -171,7 +166,8 @@ def init_container(container, repos):
 
 
 def main():
-    cfg = yaml.safe_load((BASEDIR / "agentic-dev.yml").read_text())
+    project_dir = Path(dirname(sys.argv[0]))
+    cfg = yaml.safe_load((project_dir / "agentic-dev.yml").read_text())
     project = cfg["project"]
     base_image = project.get("base-image", "ubuntu:24.04")
     homes = {
@@ -188,6 +184,7 @@ def main():
             packages=container_cfg.get("packages", []),
             pip_packages=container_cfg.get("pip-packages", []),
             post_install=container_cfg.get("post-install", []),
+            overlay=project_dir / "dev-overlay" / container,
         )
         for host, host_cfg in cfg.get("hosts", {}).items()
         for container, container_cfg in host_cfg["containers"].items()
@@ -232,7 +229,7 @@ def main():
             "cap_add": ["NET_ADMIN"],
         }
 
-    (BASEDIR / "agent" / "init.yml").write_text(
+    (project_dir / "agent" / "init.yml").write_text(
         yaml.safe_dump(
             {"services": {"common": {"build": {"args": {"BASE_IMAGE": base_image}}}}},
             sort_keys=False,
@@ -275,7 +272,7 @@ def main():
             ]
         )
     allow.extend(project.get("allow", []))
-    (BASEDIR / "dev" / "egress" / "allow.txt").write_text(
+    (project_dir / "dev" / "egress" / "allow.txt").write_text(
         "".join(line + "\n" for line in allow)
     )
 
@@ -297,12 +294,12 @@ def main():
             seccomp = json.load(fp)
         seccomp["syscalls"].extend(seccomp_syscalls_append)
         seccomp_json = "seccomp.json"
-        with open(BASEDIR / "dev" / seccomp_json, "w", encoding="utf-8") as fp:
+        with open(project_dir / "dev" / seccomp_json, "w", encoding="utf-8") as fp:
             json.dump(seccomp, fp, indent=4)
         dev_service.setdefault("security_opt", []).append(f"seccomp={seccomp_json}")
 
     # Generate keys.
-    agent_ssh = BASEDIR / "agent" / "home" / ".ssh"
+    agent_ssh = project_dir / "agent" / "home" / ".ssh"
     agent_priv = agent_ssh / "id_ed25519"
     agent_pub = agent_ssh / "id_ed25519.pub"
     agent_hosts = agent_ssh / "known_hosts"
@@ -368,12 +365,12 @@ def main():
             f"{container.name} {container.host_pub.read_text().strip()}\n"
         )
     agent_hosts.write_text("".join(known_hosts))
-    (BASEDIR / "agent" / f"tunnels-{project['name']}.yml").write_text(
+    (project_dir / "agent" / f"tunnels-{project['name']}.yml").write_text(
         tunnels(containers, homes, peer_tunnels=True)
     )
 
     # Make sure the overlay does not override anything.
-    dev_dir = BASEDIR / "dev"
+    dev_dir = project_dir / "dev"
     dev_files = rel_files(dev_dir)
     for container in containers:
         shadowed = dev_files & rel_files(container.overlay)
@@ -385,16 +382,16 @@ def main():
 
     # Set every container up: containers are independent of each other, so do
     # them all at once instead of waiting for each one in turn.
-    repos = source_repos(BASEDIR)
+    repos = source_repos(project_dir)
     with ThreadPoolExecutor(max_workers=max(1, len(containers))) as executor:
         for future in as_completed(
-            executor.submit(init_container, container, repos)
+            executor.submit(init_container, project_dir, container, repos)
             for container in containers
         ):
             future.result()
 
     for command in project.get("post-init", []):
-        check_call_verbose(command, shell=True, cwd=BASEDIR)
+        check_call_verbose(command, shell=True, cwd=project_dir)
 
 
 if __name__ == "__main__":
