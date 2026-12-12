@@ -10,7 +10,7 @@ from os import environ, getgid, getuid
 from os.path import normpath
 from pathlib import Path
 from subprocess import DEVNULL, call, check_call, check_output
-from typing import List
+from typing import Callable, List
 
 import yaml
 
@@ -182,12 +182,9 @@ def init_container(project_dir: Path, container, repos):
     check_call_verbose(["ssh", container.host, " && ".join(commands)], stdin=DEVNULL)
 
 
-def init(project_dir: Path, cfg, base_image: str, tunnels_yml: Path):
-    """Generate the keys and configs, and set up the dev containers."""
+def configure(project_dir: Path, cfg, base_image: str) -> List[Container]:
+    """Generate the keys and configs that need no remote host."""
     project = cfg["project"]
-    hosts = list(cfg.get("hosts", {}))
-    with ThreadPoolExecutor(max_workers=max(1, len(hosts))) as executor:
-        homes = dict(zip(hosts, executor.map(home, hosts)))
     containers = [
         Container(
             host=host,
@@ -347,7 +344,6 @@ def init(project_dir: Path, cfg, base_image: str, tunnels_yml: Path):
                 sort_keys=False,
             )
         )
-        container.tunnels.write_text(tunnels(peers, homes, peer_tunnels=False))
         # The apt and pip package lists: project-wide packages plus this
         # container's.
         packages = project_packages + container.packages
@@ -372,27 +368,48 @@ def init(project_dir: Path, cfg, base_image: str, tunnels_yml: Path):
             f"{container.name} {container.host_pub.read_text().strip()}\n"
         )
     agent_hosts.write_text("".join(known_hosts))
-    tunnels_yml.write_text(tunnels(containers, homes, peer_tunnels=True))
+    return containers
 
-    # Make sure the overlay does not override anything.
-    dev_dir = project_dir / "dev"
-    dev_files = rel_files(dev_dir)
-    for container in containers:
-        shadowed = dev_files & rel_files(container.overlay)
-        if len(shadowed) > 0:
-            sys.exit(
-                f"{container.overlay} shadows {dev_dir}: "
-                + ", ".join(sorted(str(path) for path in shadowed))
-            )
 
-    # Set every container up: containers are independent of each other, so do
-    # them all at once instead of waiting for each one in turn.
-    repos = source_repos(project_dir)
-    with ThreadPoolExecutor(max_workers=max(1, len(containers))) as executor:
-        for future in as_completed(
+def deploy(
+    project_dir: Path,
+    cfg,
+    containers: List[Container],
+    tunnels_yml: Path,
+    build: Callable,
+):
+    """Generate the tunnel configs, and set up the dev containers while build runs."""
+    project = cfg["project"]
+    hosts = list(cfg.get("hosts", {}))
+    workers = 1 + max(len(hosts), len(containers))
+    # The build needs nothing from the hosts, so start it first.
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        futures = [executor.submit(build)]
+        homes = dict(zip(hosts, executor.map(home, hosts)))
+        for container in containers:
+            peers = [c for c in containers if c is not container]
+            container.tunnels.write_text(tunnels(peers, homes, peer_tunnels=False))
+        tunnels_yml.write_text(tunnels(containers, homes, peer_tunnels=True))
+
+        # Make sure the overlay does not override anything.
+        dev_dir = project_dir / "dev"
+        dev_files = rel_files(dev_dir)
+        for container in containers:
+            shadowed = dev_files & rel_files(container.overlay)
+            if len(shadowed) > 0:
+                sys.exit(
+                    f"{container.overlay} shadows {dev_dir}: "
+                    + ", ".join(sorted(str(path) for path in shadowed))
+                )
+
+        # Set every container up: containers are independent of each other, so
+        # do them all at once instead of waiting for each one in turn.
+        repos = source_repos(project_dir)
+        futures += [
             executor.submit(init_container, project_dir, container, repos)
             for container in containers
-        ):
+        ]
+        for future in as_completed(futures):
             future.result()
 
     for command in project.get("post-init", []):
@@ -551,7 +568,7 @@ def main():
     tunnel_service = {"volumes": [f"./{tunnels_yml.name}:/tunnels.yml:ro"]}
 
     base_image = cfg["project"].get("base-image", "ubuntu:24.04")
-    init(project_dir, cfg, base_image, tunnels_yml)
+    containers = configure(project_dir, cfg, base_image)
 
     services = {
         "common": {"build": {"args": {"BASE_IMAGE": base_image, "RUST_VERSION": rust}}},
@@ -611,12 +628,24 @@ def main():
         "GIT_USER_EMAIL": git_config("user.email"),
     }
     try:
+        deploy(
+            project_dir,
+            cfg,
+            containers,
+            tunnels_yml,
+            lambda: check_call_verbose(
+                # The tty progress display would redraw over the hosts' output.
+                ["docker", "compose", "--progress=plain", "build"],
+                cwd=agent_dir,
+                env=env,
+                stdin=DEVNULL,
+            ),
+        )
         status = call_verbose(
             [
                 "docker",
                 "compose",
                 "run",
-                "--build",
                 "--remove-orphans",
                 "agent",
                 *tmux_argv(
@@ -645,7 +674,7 @@ def main():
             env=env,
         )
         run_yml.unlink()
-        tunnels_yml.unlink()
+        tunnels_yml.unlink(missing_ok=True)
         if git_dir is not None:
             shutil.rmtree(git_dir)
     sys.exit(status)
