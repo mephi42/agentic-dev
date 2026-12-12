@@ -202,8 +202,8 @@ def init(project_dir: Path, cfg, base_image: str):
         for container, container_cfg in host_cfg["containers"].items()
     ]
 
-    # Build the compose override for the dev service. The project name is added
-    # per container below.
+    # Build the compose override for the dev service. The project name and the
+    # hostname are added per container below.
     dev_service = {"working_dir": f"/home/user/{project['working-dir']}"}
     if project.get("kvm"):
         dev_service.setdefault("devices", []).append("/dev/kvm")
@@ -224,7 +224,7 @@ def init(project_dir: Path, cfg, base_image: str):
         }
     )
 
-    services = {"dev": dev_service}
+    services = {}
     if project.get("multicast"):
         services["multicast-route"] = {
             # The egress build context already has iproute2.
@@ -339,7 +339,10 @@ def init(project_dir: Path, cfg, base_image: str):
             yaml.safe_dump(
                 {
                     "name": f"{project['name']}-{container.name}",
-                    "services": services,
+                    "services": {
+                        "dev": {**dev_service, "hostname": container.name},
+                        **services,
+                    },
                 },
                 sort_keys=False,
             )
