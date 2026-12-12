@@ -21,7 +21,7 @@ services:
       io.github.mephi42.agentic-dev.project-dir: $PROJECT_DIR
     volumes:
       - ./home:/home/user
-      # init writes here, so keep it out of the agent's reach.
+      # run writes here, so keep it out of the agent's reach.
       - ./home/.ssh:/home/user/.ssh:ro
       - $PROJECT_DIR/src:/home/user/src
       - $PROJECT_DIR/.gitmodules:/home/user/.gitmodules

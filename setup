@@ -66,9 +66,7 @@ def main():
         f"\nCreated {project}. Next steps:\n"
         f"  1. Edit {project}/agentic-dev.yml\n"
         f"  2. Put your source tree under {project}/src\n"
-        f"  3. Run {project}/init\n"
-        "  4. Start dev containers on the remote hosts\n"
-        f"  5. Run {project}/agent/run\n"
+        f"  3. Run {project}/agent/run\n"
     )
 
 

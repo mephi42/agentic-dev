@@ -23,7 +23,6 @@ repo supplies the machinery.
    ├── agentic-dev.yml       # your config
    ├── agent -> agentic-dev/agent
    ├── dev   -> agentic-dev/dev
-   ├── init  -> agentic-dev/init
    ├── AGENTS.md             # agent instructions (mounted into the agent)
    └── src/                  # your source trees, one git submodule each
    ```
@@ -33,16 +32,14 @@ repo supplies the machinery.
    ```
    cd /path/to/myproject && git submodule add <url> src/<name>
    ```
-4. Run `./init` on your workstation. This sets up the directories configured
-   in `agentic-dev.yml` on the remote hosts, then builds and starts every
-   configured dev container in the background. Re-run it whenever you change
-   the config.
-5. On your workstation, launch the agent:
+4. On your workstation, launch the agent:
    ```
    ./agent/run
    ```
-   This opens tmux with the agent in the first window, a shell in the second,
-   and an ssh session to each dev container in the rest. The agent can
+   This first sets up the directories configured in `agentic-dev.yml` on the
+   remote hosts and builds and starts every configured dev container there.
+   Then it opens tmux with the agent in the first window, a shell in the
+   second, and an ssh session to each dev container in the rest. The agent can
    `ssh <container-name>` into any dev container to build and test.
 
 Talk to the local dev container directly with `dev/ssh [command...]`.

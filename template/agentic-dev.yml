@@ -21,7 +21,7 @@ project:
   #allow:                     # extra egress, as tinyproxy filter lines
   #  - ^pkg\.go\.dev$
   #  - \.amazonaws\.com$
-  #post-init:                 # shell commands to run locally after init
+  #post-init:                 # local shell commands to run before the agent
   #  - echo 🎉
 #localhost:                  # the machine the agent itself runs on
 #  packages:                 # extra apt packages for the agent image
