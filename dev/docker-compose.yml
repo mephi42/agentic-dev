@@ -8,7 +8,6 @@ services:
       http_proxy: http://egress:8888
       https_proxy: http://egress:8888
     init: true
-    restart: always
     hostname: dev
     networks:
       walled:
@@ -21,7 +20,6 @@ services:
     depends_on: [egress]
   egress:
     build: ./egress
-    restart: always
     hostname: egress
     networks:
       walled:
