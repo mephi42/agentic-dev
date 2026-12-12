@@ -138,6 +138,20 @@ def rel_files(root: Path):
     return {path.relative_to(root) for path in root.rglob("*") if not path.is_dir()}
 
 
+def check_ssh_agent():
+    """Exit unless SSH_AUTH_SOCK reaches an agent that holds a key."""
+    # -l fails on an empty agent too: https://github.com/openssh/openssh-portable/blob/V_10_2_P1/ssh-add.c#L524-L530
+    status = call_verbose(["ssh-add", "-l"], stdin=DEVNULL, stdout=sys.stderr)
+    if status != 0:
+        sys.exit(
+            "The tunnels between the dev containers log in to the hosts with"
+            " the forwarded SSH agent. Start one and add the hosts' key to it,"
+            " for example:\n\n"
+            "    eval $(ssh-agent -s)\n"
+            "    ssh-add ~/.ssh/id_ed25519"
+        )
+
+
 def home(host: str) -> str:
     return check_output_verbose(["ssh", host, "pwd"], stdin=DEVNULL, text=True).strip()
 
@@ -491,6 +505,8 @@ def main():
     agent_dir = Path(sys.argv[0]).parent
     project_dir = agent_dir.parent
     cfg = yaml.safe_load((project_dir / "agentic-dev.yml").read_text())
+    if sum(len(h["containers"]) for h in cfg.get("hosts", {}).values()) >= 2:
+        check_ssh_agent()
 
     agent = args.agent or cfg["project"].get("agent", "claude")
     agent_path = find_agent(agent_dir, agent)
