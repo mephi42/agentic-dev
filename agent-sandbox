@@ -113,12 +113,20 @@ def main():
         help="pass a host device to the agent and add the agent to its group: "
         "--device /dev/ttyACM0. Repeatable.",
     )
-    parser.add_argument(
+    source_group = parser.add_mutually_exclusive_group()
+    source_group.add_argument(
         "-s",
         "--scratch",
         action="store_true",
         help="run in an empty temporary directory instead of the current one, "
         "e.g. to chat without a project. Deleted on exit.",
+    )
+    source_group.add_argument(
+        "-r",
+        "--read-only",
+        action="store_true",
+        help="share the current directory read-only, e.g. to ask questions "
+        "about a code base",
     )
     parser.add_argument(
         "--perf",
@@ -145,10 +153,11 @@ def main():
         (project / "src").symlink_to(source)
         (project / ".gitmodules").touch()
         check_call_verbose(["git", "init", "--quiet", project])
+        shared = "shared read-only" if args.read_only else "shared"
         (project / "AGENTS.md").write_text(
             "# Project notes\n"
             "\n"
-            "`~/src` is the source directory, shared with the host. There are no\n"
+            f"`~/src` is the source directory, {shared} with the host. There are no\n"
             "dev containers and no remote hosts, so `run-on` cannot work here:\n"
             "build and test right where you are.\n"
             "\n"
@@ -178,6 +187,8 @@ def main():
                 path, sep, rest = mount.partition(":")
                 # Resolve relative to cwd, agent/run would use project directory.
                 mounts.append(f"{Path(path).expanduser().resolve()}{sep}{rest}")
+        if args.read_only:
+            cfg.setdefault("localhost", {})["read-only-src"] = True
         if args.upstream:
             cfg.setdefault("localhost", {})["upstream"] = args.upstream
         if args.tmp:
