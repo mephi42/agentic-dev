@@ -138,6 +138,10 @@ def rel_files(root: Path):
     return {path.relative_to(root) for path in root.rglob("*") if not path.is_dir()}
 
 
+def home(host: str) -> str:
+    return check_output_verbose(["ssh", host, "pwd"], stdin=DEVNULL, text=True).strip()
+
+
 def init_container(project_dir: Path, container, repos):
     """Prepare one container's host directory and (re)start the container."""
     # Clone the source repos on the host, unless they are already there. A dev
@@ -181,12 +185,9 @@ def init_container(project_dir: Path, container, repos):
 def init(project_dir: Path, cfg, base_image: str):
     """Generate the keys and configs, and set up the dev containers."""
     project = cfg["project"]
-    homes = {
-        host: check_output_verbose(
-            ["ssh", host, "pwd"], stdin=DEVNULL, text=True
-        ).strip()
-        for host in cfg.get("hosts", {})
-    }
+    hosts = list(cfg.get("hosts", {}))
+    with ThreadPoolExecutor(max_workers=max(1, len(hosts))) as executor:
+        homes = dict(zip(hosts, executor.map(home, hosts)))
     containers = [
         Container(
             host=host,
