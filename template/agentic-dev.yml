@@ -32,6 +32,7 @@ project:
 #  mounts:                   # host paths for the agent, read-only unless :rw
 #    - ~/.aws:/home/user/.aws
 #    - ~/.config/gcloud:/home/user/.config/gcloud:rw
+#  read-only-src: true       # mount src read-only in the agent
 #  tmp: 4g                   # agent /tmp: a tmpfs this big, exec allowed
 #  devices:                  # host devices; the agent joins their groups
 #    - /dev/ttyACM0

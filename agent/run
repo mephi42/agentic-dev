@@ -605,6 +605,7 @@ def main():
         "PROJECT_DIR": str(project_dir.resolve()),
         "AGENT_DIR": str(agent_path),
         "WORKING_DIR": cfg["project"]["working-dir"],
+        "SRC_MODE": "ro" if cfg.get("localhost", {}).get("read-only-src") else "rw",
         "REVIEW_PROMPTS_PROJECT": rp_project,
         "GIT_USER_NAME": git_config("user.name"),
         "GIT_USER_EMAIL": git_config("user.email"),

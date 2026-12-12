@@ -25,7 +25,7 @@ services:
       - ./home:/home/user
       # run writes here, so keep it out of the agent's reach.
       - ./home/.ssh:/home/user/.ssh:ro
-      - $PROJECT_DIR/src:/home/user/src
+      - $PROJECT_DIR/src:/home/user/src:$SRC_MODE
       - $PROJECT_DIR/.gitmodules:/home/user/.gitmodules
     working_dir: /home/user/$WORKING_DIR
     depends_on: [tunnel]
