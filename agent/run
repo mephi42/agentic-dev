@@ -525,8 +525,10 @@ def main():
                 point.touch()
         volumes.append(f"{source}:{target}:{mode or 'ro'}")
 
-    git_dir = agent_dir / f"git-{cfg['project']['name']}"
-    volumes += superproject(project_dir, git_dir)
+    # Only run-on uses the superproject, and it needs hosts.
+    git_dir = agent_dir / f"git-{cfg['project']['name']}" if cfg.get("hosts") else None
+    if git_dir is not None:
+        volumes += superproject(project_dir, git_dir)
 
     # tmux, unlike bash, does not reap orphans as pid 1.
     agent_service = {"init": True, "volumes": volumes}
@@ -646,7 +648,8 @@ def main():
         )
         run_yml.unlink()
         tunnels_yml.unlink()
-        shutil.rmtree(git_dir)
+        if git_dir is not None:
+            shutil.rmtree(git_dir)
     sys.exit(status)
 
 
