@@ -182,7 +182,7 @@ def init_container(project_dir: Path, container, repos):
     check_call_verbose(["ssh", container.host, " && ".join(commands)], stdin=DEVNULL)
 
 
-def init(project_dir: Path, cfg, base_image: str):
+def init(project_dir: Path, cfg, base_image: str, tunnels_yml: Path):
     """Generate the keys and configs, and set up the dev containers."""
     project = cfg["project"]
     hosts = list(cfg.get("hosts", {}))
@@ -372,9 +372,7 @@ def init(project_dir: Path, cfg, base_image: str):
             f"{container.name} {container.host_pub.read_text().strip()}\n"
         )
     agent_hosts.write_text("".join(known_hosts))
-    (project_dir / "agent" / f"tunnels-{project['name']}.yml").write_text(
-        tunnels(containers, homes, peer_tunnels=True)
-    )
+    tunnels_yml.write_text(tunnels(containers, homes, peer_tunnels=True))
 
     # Make sure the overlay does not override anything.
     dev_dir = project_dir / "dev"
@@ -553,7 +551,7 @@ def main():
     tunnel_service = {"volumes": [f"./{tunnels_yml.name}:/tunnels.yml:ro"]}
 
     base_image = cfg["project"].get("base-image", "ubuntu:24.04")
-    init(project_dir, cfg, base_image)
+    init(project_dir, cfg, base_image, tunnels_yml)
 
     services = {
         "common": {"build": {"args": {"BASE_IMAGE": base_image, "RUST_VERSION": rust}}},
