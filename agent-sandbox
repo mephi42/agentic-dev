@@ -2,7 +2,8 @@
 """Run an agent on the current directory, without scaffolding a project.
 
 Creates a throwaway project in a temporary directory: no remote hosts, no
-src/ submodules, just $PWD itself mounted as ~/src in the agent container.
+src/ submodules, just $PWD itself mounted as ~/src in the agent container, or
+with --scratch an empty directory that is deleted on exit.
 Nothing in the project is worth keeping -- the images, the egress proxy, the
 agent home and its credentials all live in agentic-dev itself -- so it is
 generated from scratch each time and driven by the usual `agent/run`.
@@ -15,6 +16,7 @@ import sys
 from pathlib import Path
 from subprocess import check_call
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 import yaml
 
@@ -112,14 +114,28 @@ def main():
         "--device /dev/ttyACM0. Repeatable.",
     )
     parser.add_argument(
+        "-s",
+        "--scratch",
+        action="store_true",
+        help="run in an empty temporary directory instead of the current one, "
+        "e.g. to chat without a project. Deleted on exit.",
+    )
+    parser.add_argument(
         "--perf",
         action="store_true",
         help="install perf into dev containers",
     )
     args = parser.parse_args()
-    source = Path.cwd()
 
     with TemporaryDirectory(prefix="agentic-dev-sandbox-") as tmp:
+        if args.scratch:
+            source = Path(tmp) / "scratch"
+            source.mkdir()
+            name = f"scratch-{uuid4().hex}"
+        else:
+            source = Path.cwd()
+            # Stable across runs, unlike the directory: it becomes COMPOSE_PROJECT_NAME.
+            name = re.sub(r"[^a-z0-9_]+", "-", str(source).lower()).strip("-")
         project = Path(tmp) / "project"
         shutil.copytree(TEMPLATE, project, symlinks=True)
         # The template's agent/dev/run-on symlinks are relative to this one.
@@ -138,8 +154,6 @@ def main():
             "\n"
             "@STYLE.md\n"
         )
-        # Stable across runs, unlike the directory: it becomes COMPOSE_PROJECT_NAME.
-        name = re.sub(r"[^a-z0-9_]+", "-", str(source).lower()).strip("-")
         cfg = {
             "project": {
                 "name": f"sandbox-{name}",
@@ -177,7 +191,7 @@ def main():
             + yaml.safe_dump(cfg, sort_keys=False)
         )
 
-        check_call_verbose([project / "agent" / "run"])
+        check_call_verbose([project / "agent" / "run", "--rmi"])
 
 
 if __name__ == "__main__":

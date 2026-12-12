@@ -57,6 +57,8 @@ To add one, copy the setup of an existing agent.
 
 To run an agent on a directory without scaffolding a project for it, run
 `/path/to/agentic-dev/agent-sandbox` from that directory. See its `--help`.
+To talk to an agent without sharing any directory, run
+`agent-sandbox --scratch` from anywhere: it gets an empty temporary one.
 
 ## Poking at things by hand
 

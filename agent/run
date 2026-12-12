@@ -144,9 +144,7 @@ def init_container(project_dir: Path, container, repos):
             for path, url in repos
             for field in (f"{container.path}/{path}", url)
         )
-        clone = (
-            'git -C "$1" rev-parse --git-dir >/dev/null 2>&1 || git clone "$2" "$1"'
-        )
+        clone = 'git -C "$1" rev-parse --git-dir >/dev/null 2>&1 || git clone "$2" "$1"'
         commands.append(
             f"printf '%s\\0' {fields} | "
             f"xargs -0 -n2 -P {len(repos)} sh -c {shlex.quote(clone)} sh"
@@ -458,6 +456,11 @@ def main():
         help="SOCKS5 proxy for egress, overriding localhost.upstream in "
         "agentic-dev.yml",
     )
+    parser.add_argument(
+        "--rmi",
+        action="store_true",
+        help="remove the images built for this project on exit",
+    )
     args = parser.parse_args()
     agent_dir = Path(sys.argv[0]).parent
     project_dir = agent_dir.parent
@@ -496,9 +499,7 @@ def main():
         # Handle targets like "/home/user/../etc" gracefully.
         target = normpath(target)
         if not target.startswith("/") or mode not in ("", "ro", "rw"):
-            sys.exit(
-                f"{entry}: expected <host path>:<agent path> and maybe :ro or :rw"
-            )
+            sys.exit(f"{entry}: expected <host path>:<agent path> and maybe :ro or :rw")
         source = (project_dir / Path(source).expanduser()).resolve()
         if not source.exists():
             # Prevent docker from creating missing sources as root.
@@ -513,7 +514,8 @@ def main():
                 point.touch()
         volumes.append(f"{source}:{target}:{mode or 'ro'}")
 
-    volumes += superproject(project_dir, agent_dir / f"git-{cfg['project']['name']}")
+    git_dir = agent_dir / f"git-{cfg['project']['name']}"
+    volumes += superproject(project_dir, git_dir)
 
     # tmux, unlike bash, does not reap orphans as pid 1.
     agent_service = {"init": True, "volumes": volumes}
@@ -541,9 +543,7 @@ def main():
     init(project_dir, cfg, base_image)
 
     services = {
-        "common": {
-            "build": {"args": {"BASE_IMAGE": base_image, "RUST_VERSION": rust}}
-        },
+        "common": {"build": {"args": {"BASE_IMAGE": base_image, "RUST_VERSION": rust}}},
         "agent": agent_service,
         "tunnel": tunnel_service,
     }
@@ -620,10 +620,19 @@ def main():
         )
     finally:
         check_call_verbose(
-            ["docker", "compose", "down"],
+            [
+                "docker",
+                "compose",
+                "down",
+                "--remove-orphans",
+                *(["--rmi", "local"] if args.rmi else []),
+            ],
             cwd=agent_dir,
             env=env,
         )
+        run_yml.unlink()
+        tunnels_yml.unlink()
+        shutil.rmtree(git_dir)
     sys.exit(status)
 
 
