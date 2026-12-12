@@ -12,6 +12,13 @@ for gid in ${HOST_GIDS:-}; do
     getent group "$gid" >/dev/null || groupadd -g "$gid" "group-$gid"
     usermod -a -G "$gid" user
 done
+# Not --global: agent-sandbox runs share ~, and each may have its own identity.
+if [ -n "${GIT_USER_NAME:-}" ]; then
+    git config --system user.name "$GIT_USER_NAME"
+fi
+if [ -n "${GIT_USER_EMAIL:-}" ]; then
+    git config --system user.email "$GIT_USER_EMAIL"
+fi
 exec setpriv --reuid=user --regid=group --init-groups --inh-caps=-all \
          env HOME=/home/user PATH="/home/user/.local/bin:$PATH" \
          /docker-entrypoint-user.sh "$@"

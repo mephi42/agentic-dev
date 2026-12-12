@@ -12,6 +12,8 @@ services:
       HOST_GID: $GID
       HOST_UID: $UID
       REVIEW_PROMPTS_PROJECT: $REVIEW_PROMPTS_PROJECT
+      GIT_USER_NAME: $GIT_USER_NAME
+      GIT_USER_EMAIL: $GIT_USER_EMAIL
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     # docker-entrypoint.sh: shadow-utils fchown /etc/shadow, setpriv switches user.

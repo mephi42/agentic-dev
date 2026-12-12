@@ -30,6 +30,13 @@ def check_output_verbose(argv, **kwargs):
     return check_output(argv, **kwargs)
 
 
+def git_config(key: str) -> str:
+    """The value of key as git sees it in the current directory, or ""."""
+    return check_output_verbose(
+        ["git", "config", "--default", "", key], text=True
+    ).rstrip("\n")
+
+
 def source_repos(super_root: Path):
     """(path, url) for every checked-out src/ submodule of the superproject.
 
@@ -595,6 +602,8 @@ def main():
         "AGENT_DIR": str(agent_path),
         "WORKING_DIR": cfg["project"]["working-dir"],
         "REVIEW_PROMPTS_PROJECT": rp_project,
+        "GIT_USER_NAME": git_config("user.name"),
+        "GIT_USER_EMAIL": git_config("user.email"),
     }
     try:
         status = call_verbose(
