@@ -13,11 +13,12 @@ for gid in ${HOST_GIDS:-}; do
     usermod -a -G "$gid" user
 done
 # Not --global: agent-sandbox runs share ~, and each may have its own identity.
+# -C /: a submodule workdir has a .git file pointing outside the container.
 if [ -n "${GIT_USER_NAME:-}" ]; then
-    git config --system user.name "$GIT_USER_NAME"
+    git -C / config --system user.name "$GIT_USER_NAME"
 fi
 if [ -n "${GIT_USER_EMAIL:-}" ]; then
-    git config --system user.email "$GIT_USER_EMAIL"
+    git -C / config --system user.email "$GIT_USER_EMAIL"
 fi
 exec setpriv --reuid=user --regid=group --init-groups --inh-caps=-all \
          env HOME=/home/user PATH="/home/user/.local/bin:$PATH" \
